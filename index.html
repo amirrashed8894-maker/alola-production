@@ -65,6 +65,25 @@ table.sum th{background:var(--g);color:#fff}
 #svbar{min-width:0;max-width:100%;flex-wrap:wrap}#svbar #svd{min-width:0;overflow-wrap:anywhere}
 .alerts div{padding:8px 10px;border-radius:10px;margin-bottom:6px;font-size:14px}
 .a-bad{background:#fdecea;color:var(--bad)}.a-ok{background:#e6f4ea;color:#137333}
+/* t203 تاريخ إنتاج الباليت */
+.pdl{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0 2px;font-size:13px;color:#555}.pdl .pdk{font-weight:600}
+.pdl input[type=date]{width:auto;min-height:36px;padding:4px 8px;font-size:14px}.pdl .pdh{color:#888;font-size:12px}
+.pdl.off{background:#fff4e5;border:1.5px solid #f59e0b;border-radius:10px;padding:4px 8px;color:#7a4b00}.pdl.off .pdb{font-weight:700}
+.pdl.bad{background:#fdecea;border:1.5px solid var(--bad);border-radius:10px;padding:4px 8px;color:var(--bad)}.pdl.bad .pdb{font-weight:700}
+.pdl .pdx{min-height:32px;padding:2px 10px;font-size:12.5px;background:#fff;border:1px solid #d6dcd6;color:#333}
+.a-pd{background:#fff4e5;color:#7a4b00}
+#pdSheet{position:fixed;inset:0;background:#0007;z-index:10002;display:flex;align-items:flex-end;justify-content:center}
+#pdSheet .pdbox{background:#fff;width:100%;max-width:560px;max-height:92vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column}
+#pdSheet .pdhd{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #e5e7eb}#pdSheet .pdhd b{flex:1;font-size:17px}
+#pdSheet .pdtop{padding:10px 14px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid #eef0ee}
+#pdSheet .pdtop label{display:flex;align-items:center;gap:8px;font-weight:600}#pdSheet .pdtop input[type=date]{width:auto;flex:1;min-height:44px;font-size:16px}
+#pdSheet .pdtools{display:flex;gap:6px;flex-wrap:wrap}#pdSheet .pdtools button{min-height:38px;padding:4px 12px;font-size:13.5px;background:#e8efe8;color:var(--g)}
+#pdSheet .pdtools button.on{background:var(--g);color:#fff}
+#pdSheet .pdlist{overflow:auto;flex:1;padding:4px 10px}
+#pdSheet .pdit{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid #f1f3f1;font-size:14px}
+#pdSheet .pdit input{width:22px;height:22px;min-height:0;flex:none}#pdSheet .pdit .pp{font-weight:700;direction:ltr;min-width:62px}#pdSheet .pdit .ps{flex:1;color:#555;font-size:12.5px}
+#pdSheet .pdit .pd{font-size:12.5px;direction:ltr;color:#888}#pdSheet .pdit .pd.off{color:#b45309;font-weight:700}
+#pdSheet .pdft{padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;border-top:1px solid #e5e7eb}#pdSheet .pdft button{flex:1;min-height:48px}
 .hint{font-size:12.5px;color:#777}
 .mix{margin-top:8px;border:1.5px dashed var(--g);border-radius:12px;padding:8px;background:#f3f8f1}
 .mixh{font-size:13px;font-weight:700;color:var(--g);margin-bottom:6px}
@@ -163,6 +182,7 @@ table.sum th{background:var(--g);color:#fff}
   <div id="pBar" class="pbar"><button class="btn" id="pAdd" type="button">+ باليتات جديدة</button></div>
   <div id="rows"></div>
   <button class="btn2" style="width:100%" id="addRow">+ إضافة باليت</button>
+  <button class="btn2" style="width:100%;margin-top:8px" id="pdGroup" type="button">📅 تاريخ إنتاج لمجموعة باليتات</button>
  </div>
  <div class="card" id="leftCard"><h2>النواقص <small style="font-weight:400;color:#64748b">(بواقي التشغيل — من غير رقم باليت)</small></h2>
   <div class="hint">بواقي آخر التشغيل اللي ما اتقفلتش على باليت. كل سطر = صنف + مقاس + نوع كرتون + عدد الكراتين. لو فيه كذا مقاس اعمل سطر لكل مقاس. مش محتاجة رقم باليت.</div>
@@ -180,7 +200,7 @@ table.sum th{background:var(--g);color:#fff}
  <button class="btn3" id="bNew">يوم جديد</button>
 </div>
 <div id="busy">جاري عمل التقرير PDF…</div>
-<script src="html2canvas.min.js"></script><script src="jspdf.umd.min.js"></script><script src="sizes.js?v=3"></script><script src="prod-report.js?v=35"></script><script src="pdf-share.js?v=2"></script>
+<script src="html2canvas.min.js"></script><script src="jspdf.umd.min.js"></script><script src="sizes.js?v=3"></script><script src="prod-report.js?v=36"></script><script src="pdf-share.js?v=2"></script>
 <script>
 if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||(/Safari/.test(navigator.userAgent)&&!/Chrome|Chromium|CriOS|Android/.test(navigator.userAgent)))document.documentElement.classList.add('ios');
 
@@ -204,6 +224,15 @@ function opts(list,val,ph){let h=`<option value="">${ph}</option>`+list.map(x=>`
 const VALID=/^(?=.*\d)P[A-Z0-9-]{1,11}$|^SF-\d{5}$/;
 /* v54: المُصدر لكل باليت — r.exp لو مختلف عن مُصدر التقرير، وأرقام SF-xxxxx دايمًا صن فروت */
 const SFRE=/^SF-\d{5}$/;function rowExp(r){return (r&&r.exp)||(SFRE.test((r&&r.p)||'')?'صن فروت':(S.h.exp||'العلا'))}
+/* t203 (أمير «تاريخ انتاج جنب كل باليت او مجموعة باليتات»): r.date = تاريخ إنتاج الباليت لو مختلف عن تاريخ التقرير (فاضي = تاريخ التقرير).
+   التصدير: عمود «تاريخ الإنتاج» في آخر جدول الباليتات بيتزود بس لو فيه باليت تاريخه مختلف — برنامج المحطة بيقرا العمود ده لكل باليت (وإلا تاريخ التقرير)، فالتقرير العادي بيطلع زي ما هو بالظبط */
+const ISOD=/^\d{4}-\d{2}-\d{2}$/;
+function rowDate(r){const d=String((r&&r.date)||'').trim();return ISOD.test(d)?d:(S.h.date||'')}
+function pdOff(r){return !!(r&&ISOD.test(String(r.date||''))&&r.date!==S.h.date)}
+function pdMixed(){return S.rows.some(r=>filled(r)&&pdOff(r))}
+function setRowDate(r,v){if(!r)return;v=String(v||'').trim();if(!ISOD.test(v)||v===S.h.date)delete r.date;else r.date=v}
+function dmyS(s){const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'/'+m[2]+'/'+m[1]:String(s||'')}
+function pdRow(i,r){const off=pdOff(r),late=off&&!!S.h.date&&r.date>S.h.date;return `<div class="pdl${off?(late?' bad':' off'):''}"><span class="pdk">📅 تاريخ الإنتاج</span><input type="date" data-pd="${i}" value="${esc(rowDate(r))}"${S.h.date?` max="${esc(S.h.date)}"`:''} aria-label="تاريخ إنتاج الباليت">${off?`<span class="pdb">${late?'⚠ بعد تاريخ التقرير':'أقدم من تاريخ التقرير'}</span><button type="button" class="pdx" data-pdx="${i}">↺ تاريخ التقرير</button>`:'<span class="pdh">= تاريخ التقرير</span>'}</div>`}
 function mixedExp(){const rs=S.rows.filter(filled);return rs.some(r=>expDisplay(rowExp(r))!==expDisplay(S.h.exp))}
 /* v40 وزن الكرتونة: خانة «كجم» + خانة «جرام» (أرقام صحيحة بس). خانة الرقم العشري (type=number) على الموبايل كانت بتشيل الفاصلة: «7,150» → 7150، «7٫5» → 75 أو فاضية، والأرقام العربي → فاضية. كل قراية للوزن بتعدي على wNum (أرقام عربي، ٫ و , = علامة عشرية) */
 const AD=s=>String(s??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -282,7 +311,7 @@ function renderRaw(force){const box=$('rawBox');if(!box)return;if(!Array.isArray
  box.querySelectorAll('select[data-rawv]').forEach(el=>{el.onchange=()=>changeRawVariety(+el.dataset.rawv,el.value)});
  box.querySelectorAll('[data-rawrm]').forEach(el=>{el.onclick=()=>removeRawRow(+el.dataset.rawrm)});
  const add=$('rawAdd');if(add)add.onclick=addRawRow}
-function initHeader(){initExp();initSup();loadRawRows();renderRaw(true);if(!S.h.shift)S.h.shift='صباحي';['date','eng','shift'].forEach(k=>{const el=$(k);el.value=S.h[k]||'';el.oninput=el.onchange=()=>{S.h[k]=el.value;if(k==='date'&&syncCode())ptoast('اتغير تاريخ الإنتاج ← كود تقرير جديد '+S.h.code);upd()}})}
+function initHeader(){initExp();initSup();loadRawRows();renderRaw(true);if(!S.h.shift)S.h.shift='صباحي';['date','eng','shift'].forEach(k=>{const el=$(k);el.value=S.h[k]||'';el.oninput=el.onchange=()=>{S.h[k]=el.value;if(k==='date'&&syncCode())ptoast('اتغير تاريخ الإنتاج ← كود تقرير جديد '+S.h.code);if(k==='date')renderRows();upd()}})}
 function sel(i,k,list,r){return `<div><div class="sl">${NAMES[k]}</div><select data-i="${i}" data-k="${k}">${opts(list,r[k],'— اختار —')}</select></div>`}
 function sizeSelect(i,r){const g=GOF(r.v),list=rowSizes(r);const info=`<div class="szi" id="szi${i}">${szInfoHTML(r)}</div>`;
  if(!r.v)return `<div><div class="sl">${NAMES.s}</div><select data-i="${i}" data-k="s" disabled>${r.s?opts([],r.s==='MIX'?'MIX':r.s,''):'<option>اختار الصنف الأول</option>'}</select>${info}</div>`;
@@ -294,7 +323,7 @@ function mixEditor(i,r){if(r.s!=='MIX')return '';const lines=Array.isArray(r.mix
 function renderRows(){
  $('rows').innerHTML=S.rows.map((r,i)=>`<div class="row" id="r${i}"><div class="top"><span class="num">${i+1}</span>
  <input data-i="${i}" data-k="p" value="${esc(r.p)}" placeholder="رقم الباليت (من القايمة)" inputmode="text" autocapitalize="characters" autocomplete="off" maxlength="12"${SFRE.test(r.p||'')?' readonly title="رقم صن فروت من العداد — لو غلط احذف الباليت"':''}>
- <span class="run" id="run${i}"></span><button type="button" class="prm" data-prm="${i}" aria-label="حذف الباليت">حذف</button></div>${filled(r)&&(SFRE.test(r.p||'')||expDisplay(rowExp(r))!==expDisplay(S.h.exp))?`<div class="expl"><span class="expb">المُصدر: ${esc(expDisplay(rowExp(r)))}</span>${SFRE.test(r.p||'')?`<button type="button" class="sfpr" data-sfprint="${i}">🖨 استيكر</button>`:''}</div>`:''}
+ <span class="run" id="run${i}"></span><button type="button" class="prm" data-prm="${i}" aria-label="حذف الباليت">حذف</button></div>${filled(r)&&(SFRE.test(r.p||'')||expDisplay(rowExp(r))!==expDisplay(S.h.exp))?`<div class="expl"><span class="expb">المُصدر: ${esc(expDisplay(rowExp(r)))}</span>${SFRE.test(r.p||'')?`<button type="button" class="sfpr" data-sfprint="${i}">🖨 استيكر</button>`:''}</div>`:''}${pdRow(i,r)}
  <div class="rgrid3">${sel(i,'v',L.variety,r)}${sel(i,'pk',L.pack,r)}${sel(i,'c',CTg(r),r).replace('</select>','<option value="__new">+ نوع جديد…</option></select>')}${sizeSelect(i,r)}${sel(i,'b',BR(),r).replace('</select>','<option value="__new">+ اسم جديد…</option></select>')}${sel(i,'g',L.grade,r)}${sel(i,'loc',L.loc,r)}
  <div><div class="sl">عدد الكراتين</div><input data-i="${i}" data-k="n" type="number" inputmode="numeric" min="1" step="1" value="${esc(r.n)}"${r.s==='MIX'?' disabled title="المجموع بيتحسب من كراتين المقاسات"':''}>${r.s==='MIX'?'<div class="szi">= مجموع كراتين المقاسات</div>':''}</div>
  <div class="wcell"><div class="sl">وزن الكرتونة الأساسي</div>${wBox('r:'+i,r.w)}</div></div>
@@ -406,6 +435,7 @@ function upd(){{const ee=$('exp');if(ee){const lk=expLocked();ee.classList.toggl
  const rw=$('rawWarn');if(rw){rw.hidden=!(bal.issues&&bal.issues.length);rw.innerHTML=(bal.issues||[]).map(x=>esc(x.msg)).join('<br>')}
  const rbox=$('rawBox');if(rbox)rbox.querySelectorAll('[data-raw]').forEach(el=>el.classList.toggle('err',!!(bal.issues||[]).some(x=>x.v===el.dataset.raw)));
  if(!al.length)al.push(`<div class="a-ok">✓ كله سليم</div>`);
+ {const od=S.rows.filter(r=>filled(r)&&pdOff(r));if(od.length){const g={};od.forEach(r=>{(g[r.date]=g[r.date]||[]).push(r.p||'؟')});al.push(`<div class="a-pd">📅 ${od.length} باليت بتاريخ إنتاج مختلف عن تاريخ التقرير: ${Object.keys(g).sort().map(k=>'<b dir="ltr">'+esc(dmyS(k))+'</b> ('+g[k].length+'): '+esc(g[k].join('، '))).join(' — ')}</div>`)}}
  $('alerts').innerHTML=(LT.rows?`<b>الباليتات: ${A.pal} باليت — ${A.run} كرتونة — ${NT.f(NT.pt)} كجم صافي<br>النواقص: ${LT.n} كرتونة — ${NT.f(NT.lt)} كجم صافي<br>الإجمالي: ${A.run+LT.n} كرتونة — ${NT.f(NT.tt)} كجم صافي</b>${NT.note}<br>`:`<b>عدد الباليتات: ${A.pal} — إجمالي الكراتين: ${A.run} — الوزن الصافي: ${NT.f(NT.tt)} كجم</b>${NT.note}<br>`)+al.join('');
  $('summary').innerHTML=sumTable(A,NT);
  const RL=repRL();const sz=(window.PR&&PR.sizeShareHTML)?PR.sizeShareHTML(RL.rows,RL.left):'';const box=$('sizeBox'),dock=$('sizeDock');if(box)box.innerHTML=sz;if(dock)dock.classList.toggle('off',!sz);
@@ -435,16 +465,16 @@ function fname(ext){return reportTitle()+'.'+ext}
 const used=()=>S.rows.map((r,i)=>({...r,i:i+1})).filter(filled);
 const COLS=['م','رقم الباليت','الصنف','المقاس','نوع التعبئة','نوع الكرتون','اسم الكرتون','الدرجة','مكان التخزين','عدد الكراتين','وزن الكرتونة (كجم)','ملاحظات'];
 /* v54: لو التقرير فيه أكتر من مُصدر (مثلاً العلا + صن فروت) بيتزود عمود «المُصدر» في الآخر — برنامج المحطة بيسجل كل باليت على مُصدره */
-const COLX=()=>mixedExp()?COLS.concat(['المُصدر']):COLS;const XE=x=>mixedExp()?[expDisplay(rowExp(x))]:[];
+const COLX=()=>{let c=mixedExp()?COLS.concat(['المُصدر']):COLS;if(pdMixed())c=c.concat(['تاريخ الإنتاج']);return c};const XE=x=>{const o=mixedExp()?[expDisplay(rowExp(x))]:[];if(pdMixed())o.push(rowDate(x));return o};
 /* ---------- PDF v9 ---------- */
 function rawMap(){const o={};const vs=rawVarieties();vs.forEach(v=>{const x=rawOf(v);if(x>0)o[v]=x});return o}
 function extraHead(){const o=[];const sp=String(S.h.sup||'').trim();if(sp)o.push(['اسم المورد',sp]);const m=rawMap();const t=Object.values(m).reduce((a,b)=>a+b,0);if(t>0)o.push(['الخام الداخل كجم',Math.round(t*10)/10]);return o}
 function repData(){if(!S.h.code){S.h.code=prCode(S.h.date);save()}else syncCode();
  const d=new Date();const A=analyse(),N=v=>v===''||v==null?'':(isNaN(Number(v))?v:Number(v));const aoa=[['الإنتاج اليومي — شركة العلا لفرز الحاصلات الزراعية'],[],['تاريخ الإنتاج',S.h.date],['مهندس التشغيل',S.h.eng],['المُصدر',expDisplay(S.h.exp)],['الوردية',S.h.shift||''],...extraHead(),['كود التقرير',S.h.code],['عدد الباليتات',A.pal],['إجمالي الكراتين',A.run],['إجمالي الوزن كجم',A.kg],[],COLX(),...used().map(x=>[x.i,x.p,x.v,sizeExport(x),x.pk,x.c,x.b,x.g,x.loc,N(x.n),wX(x.w),x.note,...XE(x)])];return {aoa,sup:String(S.h.sup||'').trim(),raw:rawMap(),code:S.h.code,date:S.h.date,shift:S.h.shift,eng:S.h.eng,exp:expDisplay(S.h.exp),at:d.toTimeString().slice(0,5),...repRL()}}
 /* v30: the rows/leftovers exactly as the PDF gets them (Arabic digits → numbers, weights normalised) — the screen's size box, «الصادر والفرزة» and net totals use the same input, so screen = PDF */
-function repRL(){const mx=mixedExp();return {rows:used().filter(r=>r.p||r.v||r.n).map(r=>{const o={...r,w:wStr(r.w)};if(mx||SFRE.test(r.p||''))o.exp=rowExp(r);else delete o.exp;return o}),left:leftUsed().map(r=>({v:r.v||'',pk:r.pk||'',c:r.c||'',s:r.s||'',b:r.b||'',g:r.g||'',n:/^[1-9]\d*$/.test(lnum(r.n))?parseInt(lnum(r.n),10):0,w:wNum(r.w)||0,note:String(r.note||'').trim()}))}}
+function repRL(){const mx=mixedExp();return {rows:used().filter(r=>r.p||r.v||r.n).map(r=>{const o={...r,w:wStr(r.w)};if(mx||SFRE.test(r.p||''))o.exp=rowExp(r);else delete o.exp;if(pdOff(r))o.date=r.date;else delete o.date;return o}),left:leftUsed().map(r=>({v:r.v||'',pk:r.pk||'',c:r.c||'',s:r.s||'',b:r.b||'',g:r.g||'',n:/^[1-9]\d*$/.test(lnum(r.n))?parseInt(lnum(r.n),10):0,w:wNum(r.w)||0,note:String(r.note||'').trim()}))}}
 /* v38: نفس الشروط للـ PDF والإكسل — برنامج المحطة بيرفض الملف كله لو فيه باليت غلط/مكرر/من غير تاريخ، وكان بيسجل عدد كراتين سالب أو بكسور زي ما هو */
-function hardErr(){const A=analyse();const e=[];if(!S.h.date)e.push('تاريخ الإنتاج ناقص');if(A.bad)e.push(A.bad+' رقم باليت غير صحيح');if(A.dups)e.push(A.dups+' سطر برقم باليت مكرر');if(A.nbad)e.push(A.nbad+' باليت فيه عدد كراتين أو وزن غلط (العدد لازم رقم صحيح أكبر من صفر)');const LA=leftAnalyse();{const mb=S.rows.filter(r=>filled(r)&&mixErr(r));if(mb.length)e.push(mb.length+' باليت MIX كراتين مقاساته مش مظبوطة ('+mb.map(r=>r.p||'بدون رقم').join('، ')+') — لازم مجموع المقاسات = عدد كراتين الباليت');}if(LA.bad)e.push(LA.bad+' سطر نواقص فيه عدد كراتين أو وزن غلط');if(LA.hard)e.push(LA.hard+' سطر نواقص ناقص فيه الصنف أو المقاس أو عدد الكراتين');try{if(window.PR&&PR.rawBalance)(PR.rawBalance({raw:rawMap()},repRL().rows,repRL().left).issues||[]).forEach(x=>e.push(x.msg))}catch(ex){}return {A,LA,e}}
+function hardErr(){const A=analyse();const e=[];if(!S.h.date)e.push('تاريخ الإنتاج ناقص');if(A.bad)e.push(A.bad+' رقم باليت غير صحيح');if(A.dups)e.push(A.dups+' سطر برقم باليت مكرر');if(A.nbad)e.push(A.nbad+' باليت فيه عدد كراتين أو وزن غلط (العدد لازم رقم صحيح أكبر من صفر)');const LA=leftAnalyse();{const mb=S.rows.filter(r=>filled(r)&&mixErr(r));if(mb.length)e.push(mb.length+' باليت MIX كراتين مقاساته مش مظبوطة ('+mb.map(r=>r.p||'بدون رقم').join('، ')+') — لازم مجموع المقاسات = عدد كراتين الباليت');}{const fut=S.rows.filter(r=>filled(r)&&pdOff(r)&&S.h.date&&r.date>S.h.date);if(fut.length)e.push(fut.length+' باليت تاريخ إنتاجها بعد تاريخ التقرير ('+fut.map(r=>r.p||'بدون رقم').join('، ')+') — تاريخ إنتاج الباليت لازم يكون يوم التقرير أو قبله');}if(LA.bad)e.push(LA.bad+' سطر نواقص فيه عدد كراتين أو وزن غلط');if(LA.hard)e.push(LA.hard+' سطر نواقص ناقص فيه الصنف أو المقاس أو عدد الكراتين');try{if(window.PR&&PR.rawBalance)(PR.rawBalance({raw:rawMap()},repRL().rows,repRL().left).issues||[]).forEach(x=>e.push(x.msg))}catch(ex){}return {A,LA,e}}
 function blockMsg(e){const pal=e.some(x=>/باليت|تاريخ الإنتاج|نواقص/.test(x)),raw=e.some(x=>/الخام الداخل/.test(x));let t='مينفعش نطلع التقرير قبل تصليح:\n\n• '+e.join('\n• ');if(pal)t+='\n\n(برنامج المحطة بيرفض الملف كله لو فيه باليت غلط أو مكرر)';if(raw)t+='\n\nعدّل كمية الخام الداخل بحيث تكون أكبر من الصادر (الصافي). البيانات محفوظة تلقائي ومش هتتمسح.';return t}
 function hardOk(){const {e}=hardErr();if(e.length){alert(blockMsg(e));return false}return true}
 function readyPdf(){const {A,LA,e}=hardErr();
@@ -502,12 +532,39 @@ $('bShare').onclick=async()=>{if(!hardOk())return;
  for(const f of tries){if(!can([f]))continue;try{await navigator.share(data([f]));return}catch(e){if(e.name==='AbortError')return;break}}
  download(csv(),fname('csv'));alert('المشاركة المباشرة مش مدعومة هنا — اتحفظ ملف CSV. للـ PDF استخدم زرار "PDF / واتساب".');
 };
+/* t203: تاريخ إنتاج الباليت — خانة لكل باليت + «تاريخ إنتاج لمجموعة باليتات» */
+document.addEventListener('change',e=>{const t=e.target;if(!t||t.dataset.pd===undefined)return;const r=S.rows[+t.dataset.pd];if(!r)return;
+ if(t.value&&S.h.date&&t.value>S.h.date){alert('تاريخ إنتاج الباليت لازم يكون يوم التقرير ('+dmyS(S.h.date)+') أو قبله');t.value=rowDate(r);return}
+ setRowDate(r,t.value);save();renderRows();upd()});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-pdx]');if(!t)return;const r=S.rows[+t.dataset.pdx];if(!r)return;delete r.date;save();renderRows();upd()});
+function pdGroupOpen(){const list=S.rows.map((r,i)=>({r,i})).filter(x=>filled(x.r));if(!list.length){alert('مفيش باليتات متسجلة لسه');return}
+ const st={sel:new Set(list.filter(x=>pdOff(x.r)).map(x=>x.i)),date:(list.find(x=>pdOff(x.r))||{r:{}}).r.date||'',range:false,anchor:null};
+ const w=document.createElement('div');w.id='pdSheet';w.className='noprint';document.body.appendChild(w);
+ const close=()=>w.remove();
+ const draw=()=>{const sc=(w.querySelector('.pdlist')||{}).scrollTop||0;const k=st.sel.size;
+  w.innerHTML=`<div class="pdbox"><div class="pdhd"><b>📅 تاريخ إنتاج لمجموعة باليتات</b><button type="button" class="btn2" data-pg="x">إغلاق</button></div>
+  <div class="pdtop"><div class="hint" style="margin:0">للباليتات اللي اتنتجت يوم قبل تاريخ التقرير (${esc(dmyS(S.h.date))}): اختار التاريخ، علّم الباليتات، ودوس «طبّق». الباقي بيفضل على تاريخ التقرير. برنامج المحطة بيسجل كل باليت بتاريخ إنتاجه.</div>
+  <label>تاريخ الإنتاج <input type="date" id="pgDate" value="${esc(st.date)}"${S.h.date?` max="${esc(S.h.date)}"`:''}></label>
+  <div class="pdtools"><button type="button" data-pg="range" class="${st.range?'on':''}">↔ من باليت لباليت</button><button type="button" data-pg="all">الكل</button><button type="button" data-pg="none">مسح الاختيار</button></div>${st.range?`<div class="hint" style="margin:0">${st.anchor!=null?'دلوقتي دوس على <b>آخر</b> باليت':'دوس على <b>أول</b> باليت وبعدين على آخر باليت'}</div>`:''}</div>
+  <div class="pdlist">${list.map(x=>`<label class="pdit"><input type="checkbox" data-pgi="${x.i}"${st.sel.has(x.i)?' checked':''}><span class="pp">${esc(x.r.p||'#'+(x.i+1))}</span><span class="ps">${esc(x.r.v||'')} · ${esc(sizeLabel(x.r))} · ${esc(x.r.n||'')} كرتونة</span><span class="pd${pdOff(x.r)?' off':''}">${esc(dmyS(rowDate(x.r)))}</span></label>`).join('')}</div>
+  <div class="pdft"><button type="button" class="btn2" data-pg="reset"${k?'':' disabled'}>↺ رجّعهم لتاريخ التقرير</button><button type="button" class="btn" data-pg="apply"${k?'':' disabled'}>طبّق على ${k} باليت</button></div></div>`;
+  const l=w.querySelector('.pdlist');if(l)l.scrollTop=sc};
+ w.addEventListener('change',e=>{const t=e.target;if(t.id==='pgDate'){st.date=t.value;return}if(t.dataset.pgi===undefined)return;const i=+t.dataset.pgi;
+  if(st.range){if(st.anchor==null){st.anchor=i;st.sel.add(i)}else{const a=list.findIndex(x=>x.i===st.anchor),b=list.findIndex(x=>x.i===i);list.slice(Math.min(a,b),Math.max(a,b)+1).forEach(x=>st.sel.add(x.i));st.anchor=null;st.range=false}}
+  else{if(t.checked)st.sel.add(i);else st.sel.delete(i)}draw()});
+ w.addEventListener('click',e=>{if(e.target===w){close();return}const t=e.target.closest('[data-pg]');if(!t)return;const a=t.dataset.pg;
+  if(a==='x'){close();return}if(a==='range'){st.range=!st.range;st.anchor=null;draw();return}if(a==='all'){list.forEach(x=>st.sel.add(x.i));draw();return}if(a==='none'){st.sel.clear();draw();return}
+  if(a==='reset'){st.sel.forEach(i=>{if(S.rows[i])delete S.rows[i].date});save();renderRows();upd();close();ptoast('رجعوا لتاريخ التقرير');return}
+  if(a==='apply'){const v=($('pgDate')||{}).value||st.date;if(!ISOD.test(v)){alert('اختار تاريخ الإنتاج الأول');return}if(S.h.date&&v>S.h.date){alert('تاريخ الإنتاج لازم يكون يوم التقرير ('+dmyS(S.h.date)+') أو قبله');return}
+   st.sel.forEach(i=>setRowDate(S.rows[i],v));save();renderRows();upd();close();ptoast(v===S.h.date?'رجعوا لتاريخ التقرير':('اتسجل '+st.sel.size+' باليت بتاريخ إنتاج '+dmyS(v)))}});
+ draw()}
+$('pdGroup').onclick=pdGroupOpen;
 if(location.hash==='#demo'){S=blank();S.h.eng='م. أحمد';
  [['P0001','ليمون','48','كرتون 14 ك','الحسن','أولى','ثلاجة 1','80'],['P0002','ليمون','56','كرتون 14 ك','الحسن','أولى','ثلاجة 1','80'],['P0002','أبو سرة','72','مقفول 7 ك','كوكلو','تانية','ثلاجة 2','150'],['p12','صيفي','','أوبن 7 ك','كوكلو','','','']].forEach((x,i)=>{S.rows[i]={p:x[0].toUpperCase(),v:x[1],s:x[2],c:x[3],b:x[4],g:x[5],loc:x[6],n:x[7],w:wOf(x[3]),note:''}})}
 initHeader();renderRows();renderLeft();upd();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="pallet-pool.js?v=8"></script><script src="qrcode.js?v=1"></script><script src="sf-sticker.js?v=2"></script><script src="sf-pool.js?v=2"></script>
+<script src="pallet-pool.js?v=9"></script><script src="qrcode.js?v=1"></script><script src="sf-sticker.js?v=3"></script><script src="sf-pool.js?v=2"></script>
 <script>
 // ===== v34 autosave: every change saved at once on the phone (localStorage + IndexedDB, per day), restored after kill/reload/background/offline; days kept apart =====
 (function(){

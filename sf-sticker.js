@@ -6,7 +6,7 @@ const W=100,H=50;
 async function fontsReady(){try{if(document.fonts){await Promise.all(['900 40px Cairo','700 20px Cairo','500 20px Cairo'].map(f=>document.fonts.load(f,'SF-0123456789 صن فروت')));}}catch(e){}}
 const pt=v=>v*25.4/72; /* نقطة → مم */
 function fields(r,fill){const sz=r.s==='MIX'?(typeof sizeLabel==='function'?sizeLabel(r):'MIX'):(r.s||'');const n=parseInt(r.n,10)||0,w=(typeof wNum==='function'?wNum(r.w):parseFloat(r.w))||0;
- const d=String((typeof S!=='undefined'&&S&&S.h&&S.h.date)||'').split('-');const date=d.length===3?d[2]+'/'+d[1]+'/'+d[0]:'';
+ /* t203: تاريخ إنتاج الباليت لو متسجل له تاريخ (r.date) وإلا تاريخ التقرير */const d=String((r&&/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')&&r.date)||(typeof S!=='undefined'&&S&&S.h&&S.h.date)||'').split('-');const date=d.length===3?d[2]+'/'+d[1]+'/'+d[0]:'';
  return {p:r.p,fill:fill!==false,v:r.v||'',s:sz,n:n?String(n):'',kg:'' /* Amir: الوزن على الاستيكر دايمًا فاضي (يتكتب باليد) */,date,g:r.g||''}}
 async function canvas(f){await fontsReady();const c=document.createElement('canvas');c.width=W*K;c.height=H*K;const x=c.getContext('2d');
  const X=v=>v*K,Y=v=>(H-v)*K; /* نفس إحداثيات ملف الـ PDF (من تحت لفوق) */
