@@ -222,7 +222,7 @@ paintBar();
 
 /* v5: خانتين الوزن في شاشة «باليتات جديدة» */
 window.WSET_PP=v=>{if(!cur||cur.step!=='spec')return;cur.spec.w=v;const go=document.querySelector('#pp [data-pp="tonums"]');if(go){const ok=specOk(cur.spec);go.style.background=ok?'':'#9db59f';go.textContent=ok?'التالي: اختار الأرقام ←':'كمّل: '+missing(cur.spec).join('، ')}};
-window.POOL={changed,reconcile,flush,rowHook,takenByOther,specOk,used,_P:P,dec,enc,rowExp,_cur:()=>cur,_draw:()=>{if(cur){draw()}},_create:()=>create(),_paint:()=>paint()};
+window.POOL={pdField,changed,reconcile,flush,rowHook,takenByOther,specOk,used,_P:P,dec,enc,rowExp,_cur:()=>cur,_draw:()=>{if(cur){draw()}},_create:()=>create(),_paint:()=>paint()};
 window.addEventListener('online',flush);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')flush()});
 setInterval(()=>{if(cur||Date.now()-P.at>5*60e3)flush()},60e3);
 setTimeout(()=>{reconcile();flush()},1200);

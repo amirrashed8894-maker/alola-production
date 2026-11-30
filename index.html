@@ -232,7 +232,7 @@ function pdOff(r){return !!(r&&ISOD.test(String(r.date||''))&&r.date!==S.h.date)
 function pdMixed(){return S.rows.some(r=>filled(r)&&pdOff(r))}
 function setRowDate(r,v){if(!r)return;v=String(v||'').trim();if(!ISOD.test(v)||v===S.h.date)delete r.date;else r.date=v}
 function dmyS(s){const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'/'+m[2]+'/'+m[1]:String(s||'')}
-function pdRow(i,r){const off=pdOff(r),late=off&&!!S.h.date&&r.date>S.h.date;return `<div class="pdl${off?(late?' bad':' off'):''}"><span class="pdk">📅 تاريخ الإنتاج</span><input type="date" data-pd="${i}" value="${esc(rowDate(r))}"${S.h.date?` max="${esc(S.h.date)}"`:''} aria-label="تاريخ إنتاج الباليت">${off?`<span class="pdb">${late?'⚠ بعد تاريخ التقرير':'أقدم من تاريخ التقرير'}</span><button type="button" class="pdx" data-pdx="${i}">↺ تاريخ التقرير</button>`:'<span class="pdh">= تاريخ التقرير</span>'}</div>`}
+function pdRow(i,r){if(!filled(r))return '';const off=pdOff(r),late=off&&!!S.h.date&&r.date>S.h.date;return `<div class="pdl${off?(late?' bad':' off'):''}"><span class="pdk">📅 تاريخ الإنتاج</span><input type="date" data-pd="${i}" value="${esc(rowDate(r))}"${S.h.date?` max="${esc(S.h.date)}"`:''} aria-label="تاريخ إنتاج الباليت">${off?`<span class="pdb">${late?'⚠ بعد تاريخ التقرير':S.h.date?'أقدم من تاريخ التقرير':'تاريخ خاص بالباليت'}</span><button type="button" class="pdx" data-pdx="${i}">↺ تاريخ التقرير</button>`:'<span class="pdh">= تاريخ التقرير</span>'}</div>`}
 function mixedExp(){const rs=S.rows.filter(filled);return rs.some(r=>expDisplay(rowExp(r))!==expDisplay(S.h.exp))}
 /* v40 وزن الكرتونة: خانة «كجم» + خانة «جرام» (أرقام صحيحة بس). خانة الرقم العشري (type=number) على الموبايل كانت بتشيل الفاصلة: «7,150» → 7150، «7٫5» → 75 أو فاضية، والأرقام العربي → فاضية. كل قراية للوزن بتعدي على wNum (أرقام عربي، ٫ و , = علامة عشرية) */
 const AD=s=>String(s??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -311,7 +311,7 @@ function renderRaw(force){const box=$('rawBox');if(!box)return;if(!Array.isArray
  box.querySelectorAll('select[data-rawv]').forEach(el=>{el.onchange=()=>changeRawVariety(+el.dataset.rawv,el.value)});
  box.querySelectorAll('[data-rawrm]').forEach(el=>{el.onclick=()=>removeRawRow(+el.dataset.rawrm)});
  const add=$('rawAdd');if(add)add.onclick=addRawRow}
-function initHeader(){initExp();initSup();loadRawRows();renderRaw(true);if(!S.h.shift)S.h.shift='صباحي';['date','eng','shift'].forEach(k=>{const el=$(k);el.value=S.h[k]||'';el.oninput=el.onchange=()=>{S.h[k]=el.value;if(k==='date'&&syncCode())ptoast('اتغير تاريخ الإنتاج ← كود تقرير جديد '+S.h.code);if(k==='date')renderRows();upd()}})}
+function initHeader(){initExp();initSup();loadRawRows();renderRaw(true);if(!S.h.shift)S.h.shift='صباحي';['date','eng','shift'].forEach(k=>{const el=$(k);el.value=S.h[k]||'';el.oninput=el.onchange=()=>{S.h[k]=el.value;if(k==='date'&&syncCode())ptoast('اتغير تاريخ الإنتاج ← كود تقرير جديد '+S.h.code);if(k==='date'){S.rows.forEach(r=>{if(r&&r.date!==undefined&&(r.date===S.h.date||!ISOD.test(String(r.date))))delete r.date});renderRows()}upd()}})}
 function sel(i,k,list,r){return `<div><div class="sl">${NAMES[k]}</div><select data-i="${i}" data-k="${k}">${opts(list,r[k],'— اختار —')}</select></div>`}
 function sizeSelect(i,r){const g=GOF(r.v),list=rowSizes(r);const info=`<div class="szi" id="szi${i}">${szInfoHTML(r)}</div>`;
  if(!r.v)return `<div><div class="sl">${NAMES.s}</div><select data-i="${i}" data-k="s" disabled>${r.s?opts([],r.s==='MIX'?'MIX':r.s,''):'<option>اختار الصنف الأول</option>'}</select>${info}</div>`;
@@ -564,7 +564,7 @@ if(location.hash==='#demo'){S=blank();S.h.eng='م. أحمد';
 initHeader();renderRows();renderLeft();upd();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="pallet-pool.js?v=9"></script><script src="qrcode.js?v=1"></script><script src="sf-sticker.js?v=3"></script><script src="sf-pool.js?v=2"></script>
+<script src="pallet-pool.js?v=9"></script><script src="qrcode.js?v=1"></script><script src="sf-sticker.js?v=3"></script><script src="sf-pool.js?v=3"></script>
 <script>
 // ===== v34 autosave: every change saved at once on the phone (localStorage + IndexedDB, per day), restored after kill/reload/background/offline; days kept apart =====
 (function(){
@@ -628,4 +628,4 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   paintDaysBtn()})();
 })();
 </script>
-<script src="report-edit.js?v=3"></script></body></html>
+<script src="report-edit.js?v=4"></script></body></html>
