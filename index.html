@@ -84,6 +84,22 @@ table.sum th{background:var(--g);color:#fff}
 #pdSheet .pdit input{width:22px;height:22px;min-height:0;flex:none}#pdSheet .pdit .pp{font-weight:700;direction:ltr;min-width:62px}#pdSheet .pdit .ps{flex:1;color:#555;font-size:12.5px}
 #pdSheet .pdit .pd{font-size:12.5px;direction:ltr;color:#888}#pdSheet .pdit .pd.off{color:#b45309;font-weight:700}
 #pdSheet .pdft{padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;border-top:1px solid #e5e7eb}#pdSheet .pdft button{flex:1;min-height:48px}
+/* t204 تذكير الخميس: ابعت تقارير الأسبوع على الإيميل */
+#mailSheet{position:fixed;inset:0;background:#0007;z-index:10003;display:flex;align-items:flex-end;justify-content:center}
+#mailSheet .mbox{background:#fff;width:100%;max-width:520px;max-height:92vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;overflow:hidden}
+#mailSheet .mhd{display:flex;align-items:flex-start;gap:8px;padding:12px 14px;border-bottom:1px solid #e5e7eb;background:#fffbea}
+#mailSheet .mhd b{flex:1;font-size:16.5px;line-height:1.4}
+#mailSheet .mbody{overflow:auto;padding:12px 14px;font-size:14px;color:#334155;line-height:1.55}
+#mailSheet .mhint{font-size:13px;color:#475569;margin:0 0 10px}
+#mailSheet .mit{border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin:8px 0;background:#f8fafc}
+#mailSheet .mit b{display:block;font-size:15px}
+#mailSheet .mit span{font-size:12px;color:#64748b}
+#mailSheet .mempty{padding:14px;text-align:center;color:#64748b}
+#mailSheet .mft{padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;border-top:1px solid #e5e7eb}
+#mailSheet .mft .mrow{display:flex;gap:8px}
+#mailSheet .mft button{flex:1;min-height:48px;font-size:14.5px}
+#mailSheet .mft .btn-mail{background:var(--g);color:#fff}
+#mailSheet .mft .btn-done{background:#1d6b35;color:#fff}
 .hint{font-size:12.5px;color:#777}
 .mix{margin-top:8px;border:1.5px dashed var(--g);border-radius:12px;padding:8px;background:#f3f8f1}
 .mixh{font-size:13px;font-weight:700;color:var(--g);margin-bottom:6px}
@@ -567,8 +583,9 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 <script src="pallet-pool.js?v=9"></script><script src="qrcode.js?v=1"></script><script src="sf-sticker.js?v=3"></script><script src="sf-pool.js?v=3"></script>
 <script>
 // ===== v34 autosave: every change saved at once on the phone (localStorage + IndexedDB, per day), restored after kill/reload/background/offline; days kept apart =====
+// t204: الأيام المحفوظة = آخر 30 تشغيل أو 60 يوم (أيهم أكثر). تذكير الخميس 19:00 القاهرة لإرسال تقارير الأسبوع بالإيميل.
 (function(){
- const DBN='alola-production-draft',DK='alola_production_days',KEEP_DAYS=60;let db=null,dbP=null,lsOk=true,idbOk=null,lastAt=0,dt=null;
+ const DBN='alola-production-draft',DK='alola_production_days',MK='alola_week_mailed',KEEP_DAYS=60,KEEP_MIN=30;let db=null,dbP=null,lsOk=true,idbOk=null,lastAt=0,dt=null,mailSnooze=false,mailTimer=null;
  const hasData=x=>!!(x&&((x.rows||[]).some(r=>r&&(r.p||r.v||r.n||(Array.isArray(r.mix)&&r.mix.some(m=>m&&(m.s||m.n)))))||(x.left||[]).some(r=>r&&(r.v||r.n||r.s))));
  const nid=()=>'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
@@ -585,8 +602,10 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
  function run(fn,mode){return tx(fn,mode).then(r=>r.retry?tx(fn,mode):r)}
  function put(j,id){return run(o=>{o.put(j,'S');return id?o.put(j,'day:'+id):null},'readwrite').then(r=>r.ok)}
  // light archive of days in localStorage too (fallback if IndexedDB is missing)
+ const nowMs=()=> (typeof window!=='undefined'&&typeof window.__now==='function')? +window.__now() : Date.now();
+ function keepSet(m){const lim=nowMs()-KEEP_DAYS*864e5;const ids=Object.keys(m).filter(k=>m[k]);ids.sort((x,y)=>(m[y]._ts||0)-(m[x]._ts||0));const keep=new Set();ids.forEach((k,i)=>{if((m[k]._ts||0)>=lim||i<KEEP_MIN)keep.add(k)});if(S&&S._id&&m[S._id])keep.add(S._id);return keep}
  function lsDays(){try{return JSON.parse(localStorage.getItem(DK)||'{}')||{}}catch(e){return {}}}
- function lsDaysWrite(){try{const A=lsDays();if(S&&S._id&&hasData(S))A[S._id]=S;const lim=Date.now()-KEEP_DAYS*864e5;const ids=Object.keys(A).filter(k=>A[k]&&(A[k]._ts||0)>lim).sort((x,y)=>(A[y]._ts||0)-(A[x]._ts||0)).slice(0,20);const B={};ids.forEach(k=>B[k]=A[k]);localStorage.setItem(DK,JSON.stringify(B))}catch(e){}}
+ function lsDaysWrite(){try{const A=lsDays();if(S&&S._id&&hasData(S))A[S._id]=S;let ids=[...keepSet(A)].sort((x,y)=>(A[y]._ts||0)-(A[x]._ts||0));const write=L=>{const B={};L.forEach(k=>{if(A[k])B[k]=A[k]});localStorage.setItem(DK,JSON.stringify(B))};try{write(ids)}catch(e){const cur=S&&S._id;while(ids.length>1){let i=ids.length-1;if(ids[i]===cur)i--;if(i<0)break;ids.splice(i,1);try{write(ids);return}catch(_){}}if(cur&&A[cur]){try{write([cur])}catch(_){}}}}catch(e){}}
  let quiet=false;
  save=function(){if(!S||quiet)return Promise.resolve(true);if(!S._id)S._id=nid();S._ts=Date.now();let j;try{j=JSON.stringify(S)}catch(e){return}
   try{localStorage.setItem(KEY,j);lsOk=true}catch(e){lsOk=false}
@@ -606,8 +625,8 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
  async function allDays(){const m={};const A=lsDays();Object.keys(A).forEach(k=>{if(A[k])m[k]=A[k]});
   const r=await run(o=>o.getAllKeys());const keys=(r.ok&&r.v||[]).filter(k=>String(k).startsWith('day:'));
   if(keys.length){const g=await run(o=>{const out={};keys.forEach(k=>{const q=o.get(k);q.onsuccess=()=>{out[k]=q.result}});return {result:out}});const out=(g.ok&&g.v)||{};Object.keys(out).forEach(k=>{try{const x=JSON.parse(out[k]);if(x&&x._id&&(!m[x._id]||(m[x._id]._ts||0)<(x._ts||0)))m[x._id]=x}catch(e){}})}
-  const lim=Date.now()-KEEP_DAYS*864e5;const stale=keys.filter(k=>{const id=k.slice(4);return m[id]&&(m[id]._ts||0)<lim});if(stale.length)run(o=>{stale.forEach(k=>o.delete(k))},'readwrite');
-  return Object.values(m).filter(x=>x&&x.rows&&hasData(x)&&(x._ts||0)>=lim&&x._id!==(S&&S._id)).sort((a,b)=>(b._ts||0)-(a._ts||0))}
+  const keep=keepSet(m);const stale=keys.filter(k=>{const id=k.slice(4);return m[id]&&!keep.has(id)});if(stale.length)run(o=>{stale.forEach(k=>o.delete(k))},'readwrite');
+  return Object.values(m).filter(x=>x&&x.rows&&hasData(x)&&keep.has(x._id)&&x._id!==(S&&S._id)).sort((a,b)=>(b._ts||0)-(a._ts||0))}
  window.prodDays=allDays;
  async function paintDaysBtn(){const b=document.getElementById('bDays');if(!b)return;const L=await allDays().catch(()=>[]);b.style.display=L.length?'':'none';b.textContent='📂 الأيام المحفوظة ('+L.length+')'}
  const cnt=x=>(x.rows||[]).filter(r=>r&&r.p).length;
@@ -625,7 +644,33 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   if(location.hash!=='#demo'){const best=[S,ls,v].filter(x=>x&&x.rows&&hasData(x)).sort((a,b)=>(b._ts||0)-(a._ts||0))[0];
    if(best&&best!==S){S=best;if(!Array.isArray(S.left))S.left=[];redraw()}}
   if(hasData(S)){if(!S._id)S._id=nid();await save();banner('📝 <b>مسودة غير مكتملة</b> — بيانات تقرير الإنتاج اتسترجعت تلقائياً (آخر حفظ '+hm(S._ts)+'). كمّل من مكان ما وقفت.')}
-  paintDaysBtn()})();
+  paintDaysBtn();scheduleMail()})();
+
+ // t204: كل خميس من 19:00 بتوقيت القاهرة — تذكير المهندس يبعت تقارير الأسبوع (PDF / Excel / مشاركة). من غير سيرفر إيميل.
+ function cairoYMD(ms){return new Date(ms).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})}
+ function cairoHM(ms){const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false,hourCycle:'h23'}).formatToParts(new Date(ms));const g=t=>+((p.find(x=>x.type===t)||{}).value||0);return {h:g('hour'),m:g('minute')}}
+ function cairoDow(ms){const wd=new Date(ms).toLocaleDateString('en-US',{timeZone:'Africa/Cairo',weekday:'short'});return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(wd)}
+ function addYMD(ymd,delta){const [y,m,d]=String(ymd).split('-').map(Number);const dt=new Date(Date.UTC(y,m-1,d+delta));return dt.toISOString().slice(0,10)}
+ function dmyOf(ymd){const m=String(ymd||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'/'+m[2]+'/'+m[1]:String(ymd||'')}
+ function cycleThuYMD(ms){const ymd=cairoYMD(ms),dow=cairoDow(ms),hm=cairoHM(ms);let back=(dow-4+7)%7;if(dow===4&&hm.h<19)back=7;return addYMD(ymd,-back)}
+ function weekStartYMD(thu){return addYMD(thu,-6)}
+ function inWeek(x,thu){const a=weekStartYMD(thu),b=thu;const d=String(x&&x.h&&x.h.date||'').trim();const rd=/^\d{4}-\d{2}-\d{2}$/.test(d)?d:cairoYMD(x&&x._ts||0);return rd>=a&&rd<=b}
+ function mailedOf(){try{return localStorage.getItem(MK)||''}catch(e){return ''}}
+ function setMailed(thu){try{localStorage.setItem(MK,thu)}catch(e){}}
+ function reminderDue(ms){if(typeof location!=='undefined'&&/#mail-remind\b/.test(location.hash||''))return true;const thu=cycleThuYMD(ms);return mailedOf()!==thu}
+ async function weekDays(thu){const L=await allDays().catch(()=>[]);const all=L.slice();if(S&&S._id&&hasData(S)&&!all.some(x=>x._id===S._id))all.unshift(S);return all.filter(x=>inWeek(x,thu)).sort((a,b)=>(b._ts||0)-(a._ts||0))}
+ async function showMailRem(){if(document.getElementById('mailSheet'))return;const ms=nowMs(),thu=cycleThuYMD(ms),L=await weekDays(thu),fri=weekStartYMD(thu),isThu=cairoDow(ms)===4;
+  const w=document.createElement('div');w.id='mailSheet';w.className='noprint';
+  const title=isThu?'📧 الخميس: ابعت تقارير الأسبوع كلها على الإيميل':'📧 تذكير: ابعت تقارير الأسبوع كلها على الإيميل';
+  const late=cairoDow(ms)===5||cairoDow(ms)===6||cairoDow(ms)<4;
+  w.innerHTML='<div class="mbox"><div class="mhd"><b>'+title+'</b></div><div class="mbody"><p class="mhint">تقارير الأسبوع من <b>الجمعة '+esc(dmyOf(fri))+'</b> لـ <b>الخميس '+esc(dmyOf(thu))+'</b>. افتح كل يوم وابعت التقرير من «PDF / واتساب» أو «Excel» أو «مشاركة» تحت.'+(late?'<br>التذكير فاضل ظاهر لحد ما التقارير تتبعت.':'')+'</p>'+
+   (L.length?L.map(x=>'<div class="mit"><b>'+esc(x.h&&x.h.date?dmyOf(x.h.date):'—')+'</b><span>'+esc(x.h&&x.h.eng||'')+' · '+cnt(x)+' باليت · آخر حفظ '+new Date(x._ts).toLocaleDateString('en-GB')+' '+hm(x._ts)+'</span></div>').join(''):'<div class="mempty">مفيش تقارير محفوظة للأسبوع ده على الموبايل ده</div>')+
+   '</div><div class="mft"><button type="button" class="btn-mail" data-m="days">📂 فتح الأيام المحفوظة وإرسال التقارير</button><div class="mrow"><button type="button" class="btn-done" data-m="done">تم الإرسال</button><button type="button" class="btn2" data-m="later">ذكّرني بعدين</button></div></div></div>';
+  w.addEventListener('click',e=>{const t=e.target.closest('[data-m]');if(!t)return;const a=t.dataset.m;if(a==='done'){setMailed(thu);mailSnooze=false;w.remove();return}if(a==='later'){mailSnooze=true;w.remove();return}if(a==='days'){mailSnooze=true;w.remove();openDays()}});
+  document.body.appendChild(w)}
+ function checkMail(){if(mailSnooze)return;if(!reminderDue(nowMs()))return;showMailRem()}
+ function scheduleMail(){checkMail();if(mailTimer)clearInterval(mailTimer);mailTimer=setInterval(checkMail,30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){mailSnooze=false;checkMail()}})}
+ window.__t204={KEEP_DAYS,KEEP_MIN,keepSet,nowMs,cycleThuYMD,weekStartYMD,reminderDue,checkMail,showMailRem,lsDaysWrite,lsDays,paintDaysBtn,openDays};
 })();
 </script>
 <script src="report-edit.js?v=4"></script></body></html>
