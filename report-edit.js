@@ -13,8 +13,8 @@ const toast=m=>{try{ptoast(m)}catch(e){}};
 /* ---------- 1) مين اتصدر: أي PDF/إكسل اتعمل بيتسجل ---------- */
 const sig=()=>{try{return JSON.stringify([S.rows.filter(filled),(S.left||[]).filter(lfilled),S.h.raw||{},S.h.date,S.h.shift,S.h.eng,S.h.sup||'',S.h.exp])}catch(e){return ''}};
 /* اتصدر، واتغيّر بعدها، وهيتصدر تاني ← يبقى «معدّل» أوتوماتيك (مهما كان اتفتح منين) */
-function autoRev(){if(S&&S.h&&S.h.issuedSig&&sig()!==S.h.issuedSig&&(!S.h.rev||S.h.revIssued===S.h.rev))startRevision()}
-function markIssued(){if(!S||!S.h)return;const now=Date.now();S.h.issuedSig=sig();if(!S.h.issuedAt)S.h.issuedAt=now;S.h.lastIssuedAt=now;if(S.h.rev)S.h.revIssued=S.h.rev;save()}
+function autoRev(){if(window.__silentExport)return;if(S&&S.h&&S.h.issuedSig&&sig()!==S.h.issuedSig&&(!S.h.rev||S.h.revIssued===S.h.rev))startRevision()}
+function markIssued(){if(window.__silentExport||!S||!S.h)return;const now=Date.now();S.h.issuedSig=sig();if(!S.h.issuedAt)S.h.issuedAt=now;S.h.lastIssuedAt=now;if(S.h.rev)S.h.revIssued=S.h.rev;save()}
 const _rd=repData;repData=function(){autoRev();const d=_rd.apply(this,arguments);if(S.h.rev){d.rev=S.h.rev;d.revNote=revNote()}
  const mh=JSON.parse(JSON.stringify(S.h));mh.issuedAt=mh.issuedAt||Date.now();if(mh.rev)mh.revIssued=mh.rev;/* الملف ده نفسه هو النسخة اللي اتصدرت */
  d.meta={v:1,h:mh,rows:S.rows.filter(filled),left:(S.left||[]).filter(lfilled),revLog:S.revLog||[]};return d};

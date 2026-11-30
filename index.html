@@ -100,6 +100,11 @@ table.sum th{background:var(--g);color:#fff}
 #mailSheet .mft button{flex:1;min-height:48px;font-size:14.5px}
 #mailSheet .mft .btn-mail{background:var(--g);color:#fff}
 #mailSheet .mft .btn-done{background:#1d6b35;color:#fff}
+#mailSheet .mft .btn-send{background:#1d4d2b;color:#fff}
+#mailSheet .mto{border:1px solid #d8e3d8;background:#f3f8f1;border-radius:12px;padding:10px;margin:10px 0 8px}
+#mailSheet .mto .ml{font-size:12.5px;font-weight:700;color:#1d6b35;margin:0 0 4px}
+#mailSheet .mto .me{direction:ltr;text-align:left;font-size:13.5px;font-weight:700;color:#0f172a;line-height:1.45;word-break:break-all}
+#mailSheet .mto .msteps{margin:8px 0 0;font-size:12.5px;color:#475569;line-height:1.5}
 .hint{font-size:12.5px;color:#777}
 .mix{margin-top:8px;border:1.5px dashed var(--g);border-radius:12px;padding:8px;background:#f3f8f1}
 .mixh{font-size:13px;font-weight:700;color:var(--g);margin-bottom:6px}
@@ -646,7 +651,8 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   if(hasData(S)){if(!S._id)S._id=nid();await save();banner('📝 <b>مسودة غير مكتملة</b> — بيانات تقرير الإنتاج اتسترجعت تلقائياً (آخر حفظ '+hm(S._ts)+'). كمّل من مكان ما وقفت.')}
   paintDaysBtn();scheduleMail()})();
 
- // t204: كل خميس من 19:00 بتوقيت القاهرة — تذكير المهندس يبعت تقارير الأسبوع (PDF / Excel / مشاركة). من غير سيرفر إيميل.
+ // t204: كل خميس من 19:00 بتوقيت القاهرة — تذكير المهندس يبعت تقارير الأسبوع (PDF / Excel / مشاركة).
+ // t205: «إرسال بالإيميل» للمستلمين info@amir-rashed.com و amirrashed8894@gmail.com (mailto + مشاركة/تحميل PDF و Excel بأسماء إنجليزي).
  function cairoYMD(ms){return new Date(ms).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})}
  function cairoHM(ms){const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false,hourCycle:'h23'}).formatToParts(new Date(ms));const g=t=>+((p.find(x=>x.type===t)||{}).value||0);return {h:g('hour'),m:g('minute')}}
  function cairoDow(ms){const wd=new Date(ms).toLocaleDateString('en-US',{timeZone:'Africa/Cairo',weekday:'short'});return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(wd)}
@@ -659,18 +665,50 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
  function setMailed(thu){try{localStorage.setItem(MK,thu)}catch(e){}}
  function reminderDue(ms){if(typeof location!=='undefined'&&/#mail-remind\b/.test(location.hash||''))return true;const thu=cycleThuYMD(ms);return mailedOf()!==thu}
  async function weekDays(thu){const L=await allDays().catch(()=>[]);const all=L.slice();if(S&&S._id&&hasData(S)&&!all.some(x=>x._id===S._id))all.unshift(S);return all.filter(x=>inWeek(x,thu)).sort((a,b)=>(b._ts||0)-(a._ts||0))}
+ const MAIL_TO=['info@amir-rashed.com','amirrashed8894@gmail.com'];
+ function weekMailSubject(fri,thu){const a=dmyOf(fri),b=dmyOf(thu);return 'Al-Ola production reports week '+a.slice(0,5)+'-'+b}
+ function weekMailBody(fri,thu,L){const lines=['تقارير إنتاج العلا للأسبوع من الجمعة '+dmyOf(fri)+' إلى الخميس '+dmyOf(thu)+'.','Al-Ola production reports, Friday '+dmyOf(fri)+' to Thursday '+dmyOf(thu)+'.','','Days / الأيام:'];
+  (L||[]).forEach(x=>{const d=x&&x.h&&x.h.date?dmyOf(x.h.date):'—';const n=cnt(x);const eng=(x.h&&x.h.eng)||'';lines.push('- '+d+(eng?' — '+eng:'')+' — '+n+' pallets');});
+  if(!(L&&L.length))lines.push('- (no saved reports this week)');
+  lines.push('','Please find the PDF and Excel files attached.','المرسل إليه / To: '+MAIL_TO.join(', '));
+  return lines.join('\n')}
+ function weekMailto(fri,thu,L){return 'mailto:'+MAIL_TO.join(',')+'?subject='+encodeURIComponent(weekMailSubject(fri,thu))+'&body='+encodeURIComponent(weekMailBody(fri,thu,L))}
+ function copyMailTo(){const t=MAIL_TO.join(', ');const ok=()=>{try{ptoast('اتنسخ المرسل إليه')}catch(e){}};if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(ok).catch(()=>fbCopy(t,ok));return fbCopy(t,ok)}
+ function fbCopy(t,ok){try{const i=document.createElement('textarea');i.value=t;i.setAttribute('readonly','');i.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(i);i.select();document.execCommand('copy');i.remove();ok()}catch(e){try{prompt('انسخ المرسل إليه:',t)}catch(_){}}}
+ function asciiDayName(date,ext,used){let base=typeof asciiTitle==='function'?asciiTitle(date):('Alola-Production-'+String(date||'').replace(/[^0-9A-Za-z-]+/g,'-'));let name=base+'.'+ext,n=2;while(used&&used.has(name)){name=base+'-'+n+'.'+ext;n++}if(used)used.add(name);return name}
+ async function weekReportFiles(L){const prev=JSON.parse(JSON.stringify(S));const used=new Set();const files=[];const X='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';const silent=()=>{window.__silentExport=true};const unsilent=()=>{window.__silentExport=false};const hold=save;save=function(){return Promise.resolve(true)};
+  try{for(const day of (L||[])){if(!day||!hasData(day))continue;S=JSON.parse(JSON.stringify(day));if(!Array.isArray(S.left))S.left=[];const date=(S.h&&S.h.date)||'';silent();
+    try{if(typeof makeXlsx==='function'){const xb=makeXlsx();files.push(new File([xb],asciiDayName(date,'xlsx',used),{type:X,lastModified:Date.now()}))}
+     if(window.PR&&PR.pdf&&typeof repData==='function'){const d=repData();if((d.rows&&d.rows.length)||(d.left&&d.left.length)){const pb=await PR.pdf(d);files.push(new File([pb],asciiDayName(date,'pdf',used),{type:'application/pdf',lastModified:Date.now()}))}}}
+    catch(e){try{console.warn('week file',date,e)}catch(_){}}
+   }}
+  finally{save=hold;unsilent();S=prev;if(!Array.isArray(S.left))S.left=[]}
+  return files.filter(f=>f instanceof File)}
+ async function sendWeekMail(fri,thu,L){const days=(L||[]).filter(x=>x&&hasData(x));if(!days.length){alert('مفيش تقارير محفوظة للأسبوع ده عشان تتبعت');return}
+  const busy=document.getElementById('busy');if(busy){busy.style.display='flex';busy.textContent='جاري تجهيز تقارير الأسبوع…'}
+  let files=[];try{files=await weekReportFiles(days)}catch(e){if(busy)busy.style.display='none';alert('حصلت مشكلة أثناء تجهيز الملفات: '+(e&&e.message||e));return}
+  if(busy){busy.style.display='none';busy.textContent='جاري عمل التقرير PDF…'}
+  const real=files.filter(f=>f instanceof File);
+  if(!real.length){alert('ما قدرناش نجهّز ملفات الأسبوع. افتح كل يوم وابعت التقرير من الأزرار تحت.');return}
+  const can=fl=>{try{return !!(navigator.canShare&&navigator.share&&navigator.canShare({files:fl}))}catch(e){return false}};
+  if(can(real)){try{await navigator.share({files:real,title:weekMailSubject(fri,thu)});try{ptoast('اختار الإيميل من القائمة، والمستلمين: '+MAIL_TO.join(', '))}catch(e){}return}catch(e){if(e&&e.name==='AbortError')return}}
+  real.forEach((f,i)=>setTimeout(()=>download(f,f.name),i*400));
+  try{ptoast('الملفات اتحمّلت ('+real.length+'). دوس «افتح الإيميل» وأرفقها. المرسل إليه جاهز.')}catch(e){}}
  async function showMailRem(){if(document.getElementById('mailSheet'))return;const ms=nowMs(),thu=cycleThuYMD(ms),L=await weekDays(thu),fri=weekStartYMD(thu),isThu=cairoDow(ms)===4;
   const w=document.createElement('div');w.id='mailSheet';w.className='noprint';
   const title=isThu?'📧 الخميس: ابعت تقارير الأسبوع كلها على الإيميل':'📧 تذكير: ابعت تقارير الأسبوع كلها على الإيميل';
   const late=cairoDow(ms)===5||cairoDow(ms)===6||cairoDow(ms)<4;
-  w.innerHTML='<div class="mbox"><div class="mhd"><b>'+title+'</b></div><div class="mbody"><p class="mhint">تقارير الأسبوع من <b>الجمعة '+esc(dmyOf(fri))+'</b> لـ <b>الخميس '+esc(dmyOf(thu))+'</b>. افتح كل يوم وابعت التقرير من «PDF / واتساب» أو «Excel» أو «مشاركة» تحت.'+(late?'<br>التذكير فاضل ظاهر لحد ما التقارير تتبعت.':'')+'</p>'+
+  w.innerHTML='<div class="mbox"><div class="mhd"><b>'+title+'</b></div><div class="mbody"><p class="mhint">تقارير الأسبوع من <b>الجمعة '+esc(dmyOf(fri))+'</b> لـ <b>الخميس '+esc(dmyOf(thu))+'</b>. ابعتهم على الإيميل: افتح الإيميل (المرسل إليه جاهز)، وبعدين أرفق PDF و Excel لكل يوم.</p>'+
+   (late?'<p class="mhint">التذكير فاضل ظاهر لحد ما التقارير تتبعت.</p>':'')+
+   '<div class="mto"><div class="ml">المرسل إليه</div><div class="me" dir="ltr">'+MAIL_TO.map(e=>esc(e)).join('<br>')+'</div><div class="msteps">① دوس «افتح الإيميل» — العنوان والمستلمين جاهزين.<br>② دوس «📧 إرسال بالإيميل» عشان ترفق ملفات الأسبوع (أو تحمّلها وتضيفها على الإيميل).</div></div>'+
    (L.length?L.map(x=>'<div class="mit"><b>'+esc(x.h&&x.h.date?dmyOf(x.h.date):'—')+'</b><span>'+esc(x.h&&x.h.eng||'')+' · '+cnt(x)+' باليت · آخر حفظ '+new Date(x._ts).toLocaleDateString('en-GB')+' '+hm(x._ts)+'</span></div>').join(''):'<div class="mempty">مفيش تقارير محفوظة للأسبوع ده على الموبايل ده</div>')+
-   '</div><div class="mft"><button type="button" class="btn-mail" data-m="days">📂 فتح الأيام المحفوظة وإرسال التقارير</button><div class="mrow"><button type="button" class="btn-done" data-m="done">تم الإرسال</button><button type="button" class="btn2" data-m="later">ذكّرني بعدين</button></div></div></div>';
-  w.addEventListener('click',e=>{const t=e.target.closest('[data-m]');if(!t)return;const a=t.dataset.m;if(a==='done'){setMailed(thu);mailSnooze=false;w.remove();return}if(a==='later'){mailSnooze=true;w.remove();return}if(a==='days'){mailSnooze=true;w.remove();openDays()}});
+   '</div><div class="mft"><button type="button" class="btn2" data-m="mailto">افتح الإيميل</button><button type="button" class="btn-send" data-m="send">📧 إرسال بالإيميل</button><button type="button" class="btn2" data-m="copy">نسخ المرسل إليه</button><button type="button" class="btn-mail" data-m="days">📂 فتح الأيام المحفوظة وإرسال التقارير</button><div class="mrow"><button type="button" class="btn-done" data-m="done">تم الإرسال</button><button type="button" class="btn2" data-m="later">ذكّرني بعدين</button></div></div></div>';
+  w.addEventListener('click',e=>{const t=e.target.closest('[data-m]');if(!t)return;const a=t.dataset.m;if(a==='done'){setMailed(thu);mailSnooze=false;w.remove();return}if(a==='later'){mailSnooze=true;w.remove();return}if(a==='days'){mailSnooze=true;w.remove();openDays();return}if(a==='copy'){copyMailTo();return}if(a==='mailto'){location.href=weekMailto(fri,thu,L);return}if(a==='send'){sendWeekMail(fri,thu,L);return}});
   document.body.appendChild(w)}
  function checkMail(){if(mailSnooze)return;if(!reminderDue(nowMs()))return;showMailRem()}
  function scheduleMail(){checkMail();if(mailTimer)clearInterval(mailTimer);mailTimer=setInterval(checkMail,30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){mailSnooze=false;checkMail()}})}
- window.__t204={KEEP_DAYS,KEEP_MIN,keepSet,nowMs,cycleThuYMD,weekStartYMD,reminderDue,checkMail,showMailRem,lsDaysWrite,lsDays,paintDaysBtn,openDays};
+ window.__t204={KEEP_DAYS,KEEP_MIN,keepSet,nowMs,cycleThuYMD,weekStartYMD,reminderDue,checkMail,showMailRem,lsDaysWrite,lsDays,paintDaysBtn,openDays,MAIL_TO,weekMailto,weekMailSubject,weekMailBody,weekReportFiles,asciiDayName};
+
 })();
 </script>
-<script src="report-edit.js?v=4"></script></body></html>
+<script src="report-edit.js?v=5"></script></body></html>
