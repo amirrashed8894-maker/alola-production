@@ -15,7 +15,7 @@ function used(){const u=new Set([...P.srv,...P.mine,...present()]);P.pr.forEach(
 const takenByOther=p=>RE.test(p||'')&&(P.conf.has(p)||(P.srv.has(p)&&!P.mine.has(p)&&!P.pr.has(p)));
 /* ---------- server ---------- */
 const tok=()=>{try{return localStorage.getItem('alola_auth_token')||''}catch(e){return ''}};
-const api=()=>(window.AlolaAuth&&AlolaAuth.apiBase)||window.ALOLA_AUTH_API||'https://alola-maggi-auth.onrender.com';
+const api=()=>(window.AlolaAuth&&AlolaAuth.apiBase)||window.ALOLA_AUTH_API||'https://maggi-auth.onrender.com';
 async function call(path,body){const t=tok();if(!t)throw new Error('no-login');const r=await fetch(api()+path,{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json',Authorization:'Bearer '+t}),body:body?JSON.stringify(body):undefined});if(r.status===404)throw new Error('old-server');const d=await r.json().catch(()=>null);if(!r.ok||!d||!d.ok)throw new Error('http-'+r.status);return d}
 function take(d){P.srv=dec(d.used);const m=dec(d.mine);P.pc.forEach(x=>m.add(x));((S&&S.poolNums)||[]).forEach(x=>{if(!P.conf.has(x))m.add(x)});P.pr.forEach(x=>m.delete(x));P.mine=m;P.gen=d.gen||P.gen;P.at=Date.now();P.on=true}
 let busy=false,again=false;

@@ -20,7 +20,7 @@ const takenByOther=p=>RE.test(p||'')&&(Q.conf.has(p)||(Q.used.has(p)&&!Q.mine.ha
 const isVoided=p=>RE.test(p||'')&&Q.voided.has(p);
 /* ---------- server ---------- */
 const tok=()=>{try{return localStorage.getItem('alola_auth_token')||''}catch(e){return ''}};
-const api=()=>(window.AlolaAuth&&AlolaAuth.apiBase)||window.ALOLA_AUTH_API||'https://alola-maggi-auth.onrender.com';
+const api=()=>(window.AlolaAuth&&AlolaAuth.apiBase)||window.ALOLA_AUTH_API||'https://maggi-auth.onrender.com';
 async function call(path,body){const t=tok();if(!t)throw new Error('no-login');const r=await fetch(api()+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:body?JSON.stringify(body):undefined});if(r.status===404){Q.old=true;throw new Error('old-server')}const d=await r.json().catch(()=>null);if(!r.ok||!d||!d.ok)throw new Error('http-'+r.status);Q.old=false;return d}
 function take(d){Q.used=dec(d.used);const m=dec(d.mine);Q.pend.forEach(x=>m.add(x));Q.mine.forEach(x=>{if(Q.pend.has(x)||present().has(x))m.add(x)});Q.conf.forEach(x=>m.delete(x));Q.mine=m;Q.voided=new Set([...dec(d.voided),...Q.pv]);Q.hwm=Math.max(d.hwm||0,Q.hwm);if(d.printedTo!=null)Q.printedTo=d.printedTo;Q.gen=d.gen||Q.gen;Q.at=Date.now();Q.on=true}
 let busy=false,again=false;
