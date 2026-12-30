@@ -911,8 +911,6 @@ function detailTable(rows,hl,left,dDate){rows=rows.map(FP);left=(left||[]).map(F
 const fullN=r=>r.fn!=null?r.fn:r._n;
 /* الباليت زي ما هو في المحطة: بعدده ووزنه الكامل */
 const FP=r=>r.pvn?{...r,n:r.fn,_n:r.fn,_kg:r.fn*(parseFloat(r.w)||0),mix:r.fmix||r.mix,fn:null,pvn:0}:r;
-function pvNoteHTML(P){if(!P||!P.L.length)return '';const U=P.L.filter(o=>o.used>0),R=P.L.filter(o=>o.rem>0);const S=(a,k)=>a.reduce((t,o)=>t+o[k],0),many=new Set(P.L.map(o=>o.v)).size>1;const T=(a,k)=>a.map(o=>`<span style="white-space:nowrap">${many?e(o.v)+' ':''}مقاس ${e(o.s)} ${e(o.b)}: ${fmt(o[k])}</span>`).join('، ');
- return `<div class="pdn"><b>نواقص يوم ${e(parts(P.date).slash)}: اتحسبت في يومها ومخصومة من إنتاج اليوم${U.length?`، ${fmt(S(U,'used'))} كرتونة`:''}</b>${U.length?`<div class="pdg">${T(U,'used')}</div>`:''}${R.length?`<div class="pdg">مش ظاهرة في شغل اليوم واتلغت من الرصيد: ${T(R,'rem')}</div>`:''}</div>`}
 /* ملخص اليوم لما يكون فيه نواقص سابقة: باليتات + نواقص اليوم - نواقص سابقة = إنتاج اليوم، لكل مقاس */
 function summaryPV(rows,left){const NT=netTotals(rows,left),TT=NT.tt||1;const all=[...rows.map(r=>({r,p:1})),...left.map(r=>({r,p:0}))];const vs=new Map();all.forEach(x=>{const v=x.r.v||'غير محدد';if(!vs.has(v))vs.set(v,new Map());const m=vs.get(v),k=x.r.s==='MIX'?'MIX'+(x.r.p||Math.random()):String(x.r.s||'');if(!m.has(k))m.set(k,[]);m.get(k).push(x)});
  const V=[...vs.entries()].sort((a,b)=>vRank(a[0])-vRank(b[0])||a[0].localeCompare(b[0],'ar'));const G=a=>sumG(a,x=>netG(x.r)),F=(a,f)=>sumG(a,f);const vT=lrT(V.map(([,m])=>G([...m.values()].flat())),NT.tt);
@@ -1007,7 +1005,6 @@ async pdf(d){
  const blocks=[];
  const pushHtml=html=>blocks.push({type:'html',html:ND(html),h:0});
  pushHtml(introHTML(d,rows,dt,left));
- {const pvh=pvNoteHTML(d.prevLeft);if(pvh)pushHtml(pvh)}
  {const pdh=pdNoteHTML(rows,d.date);if(pdh)pushHtml(pdh)}
  if(hasRows){
  pushHtml(`<h4><i></i><span>(1) ملخص الإنتاج حسب الصنف والمقاس</span><small>— الباليت MIX في سطر لوحده · الوزن صافي (خام صادر: بعد خصم الكراتين الفاضية بس — الباليت مش داخل في وزن الكرتونة) والنسبة من إجمالي الصافي${hasLeft?' (شامل النواقص)':''}</small></h4>`);
