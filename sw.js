@@ -1,5 +1,5 @@
 /* الصفحات من الموبايل على طول (أوفلاين)، والتحديث بينزل مع أي نسخة جديدة من الملف ده */
-const C='alola-engineer-v10',O='alola-engineer-ocr-7',F=['index.html','packing.html','loading.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const C='alola-engineer-v11',O='alola-engineer-ocr-7',F=['index.html','packing.html','loading.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 const at=f=>new URL(f,self.registration.scope).href;
 const good=async(f,r)=>r.ok&&(!/html$/.test(f)||(await r.clone().text()).includes('alola-engineer-app'));
 const get=async f=>{const r=await fetch(at(f),{cache:'reload'});if(!await good(f,r))throw new Error(f);await(await caches.open(C)).put(at(f),r.clone());return r};
